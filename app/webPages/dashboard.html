@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Dashboard — ResuMind</title>
+<link rel="stylesheet" href="/static/css/styles.css"/>
+<style>
+.page-inner {
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 3rem clamp(1rem,4vw,2.5rem) 5rem;
+}
+
+.dash-header {
+  display: flex; align-items: flex-end; justify-content: space-between;
+  flex-wrap: wrap; gap: 1rem;
+  margin-bottom: 2.5rem;
+}
+.dash-title {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 5vw, 3rem);
+  font-weight: 300;
+  line-height: 1.1;
+}
+.dash-title em { font-style: italic; color: var(--accent-teal); }
+
+/* ---- Stats Row ---- */
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+.stat-box-accent {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 1.25rem 1.5rem;
+  position: relative; overflow: hidden;
+}
+.stat-box-accent::after {
+  content: '';
+  position: absolute; bottom: 0; left: 0; right: 0;
+  height: 2px;
+  opacity: 0.6;
+}
+.stat-box-accent.teal::after  { background: var(--grad-teal); }
+.stat-box-accent.gold::after  { background: var(--grad-gold); }
+.stat-box-accent.rose::after  { background: linear-gradient(135deg, var(--accent-rose), #cc3355); }
+.stat-box-accent.blue::after  { background: linear-gradient(135deg, var(--accent-blue), #2255cc); }
+.stat-number {
+  font-family: var(--font-display);
+  font-size: 2.5rem;
+  font-weight: 600;
+  line-height: 1;
+  margin-bottom: 0.3rem;
+}
+.teal .stat-number  { color: var(--accent-teal); }
+.gold .stat-number  { color: var(--accent-gold); }
+.rose .stat-number  { color: var(--accent-rose); }
+.blue .stat-number  { color: var(--accent-blue); }
+.stat-label {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+}
+
+/* ---- Two Column Layout ---- */
+.dash-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.25rem;
+  margin-bottom: 1.25rem;
+}
+@media (max-width: 760px) { .dash-grid { grid-template-columns: 1fr; } }
+
+.dash-col-full { grid-column: 1 / -1; }
+
+/* ---- Profile Card ---- */
+.profile-card {
+  padding: 1.75rem;
+  display: flex; gap: 1.25rem;
+  align-items: flex-start;
+}
+.profile-avatar {
+  width: 56px; height: 56px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent-teal), var(--accent-gold));
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  color: var(--bg-base);
+  font-weight: 600;
+  flex-shrink: 0;
+}
+.profile-info { flex: 1; min-width: 0; }
+.profile-name {
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+  font-weight: 600;
+  margin-bottom: 0.2rem;
+}
+.profile-role { font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.75rem; }
+.profile-meta { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+
+/* ---- Skills Bar Chart ---- */
+.skills-bars { display: flex; flex-direction: column; gap: 0.6rem; }
+.skill-bar-row {
+  display: flex; align-items: center; gap: 0.75rem;
+  font-size: 0.82rem;
+}
+.skill-bar-label { width: 110px; flex-shrink: 0; color: var(--text-secondary); font-family: var(--font-mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.skill-bar-track { flex: 1; height: 6px; background: var(--bg-hover); border-radius: 99px; overflow: hidden; }
+.skill-bar-fill {
+  height: 100%;
+  border-radius: 99px;
+  background: var(--grad-teal);
+  width: 0;
+  transition: width 1s cubic-bezier(0.4,0,0.2,1);
+}
+.skill-bar-val { width: 32px; text-align: right; color: var(--text-muted); font-family: var(--font-mono); font-size: 0.75rem; }
+
+/* ---- Timeline ---- */
+.timeline { display: flex; flex-direction: column; gap: 0; }
+.timeline-item {
+  display: flex; gap: 1rem;
+  padding-bottom: 1.25rem;
+  position: relative;
+}
+.timeline-item:last-child { padding-bottom: 0; }
+.timeline-left { display: flex; flex-direction: column; align-items: center; gap: 0; width: 28px; flex-shrink: 0; }
+.timeline-dot {
+  width: 10px; height: 10px; border-radius: 50%;
+  background: var(--accent-teal);
+  border: 2px solid var(--bg-card);
+  flex-shrink: 0;
+  margin-top: 4px;
+}
+.timeline-line {
+  flex: 1; width: 1px;
+  background: var(--border);
+  margin-top: 4px;
+}
+.timeline-item:last-child .timeline-line { display: none; }
+.timeline-content { flex: 1; padding-bottom: 0.5rem; }
+.timeline-title { font-weight: 600; font-size: 0.9rem; margin-bottom: 0.2rem; }
+.timeline-sub { font-size: 0.8rem; color: var(--text-secondary); }
+
+/* ---- Sections Detected ---- */
+.sections-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 0.6rem;
+  margin-top: 0.5rem;
+}
+.section-chip {
+  padding: 0.6rem 0.75rem;
+  background: var(--bg-hover);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 0.75rem;
+  text-align: center;
+  font-family: var(--font-mono);
+  color: var(--text-secondary);
+  transition: all var(--transition);
+}
+.section-chip.detected {
+  background: rgba(0,212,170,0.07);
+  border-color: rgba(0,212,170,0.2);
+  color: var(--accent-teal);
+}
+
+/* ---- Skills Cloud Panel ---- */
+.skills-cloud-wrap { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.skill-pill {
+  padding: 0.28rem 0.7rem;
+  border-radius: 99px;
+  font-size: 0.78rem;
+  font-family: var(--font-mono);
+  font-weight: 500;
+  background: rgba(0,212,170,0.08);
+  border: 1px solid rgba(0,212,170,0.2);
+  color: var(--accent-teal);
+  transition: all var(--transition);
+  cursor: default;
+}
+.skill-pill:hover { background: rgba(0,212,170,0.15); transform: translateY(-1px); }
+
+/* ---- Empty / No Data ---- */
+.no-data {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  min-height: 60vh; gap: 1.25rem; text-align: center;
+}
+.no-data-icon { width: 64px; height: 64px; color: var(--text-muted); }
+.no-data-title { font-family: var(--font-display); font-size: 2rem; font-weight: 300; }
+.no-data-sub { color: var(--text-secondary); font-size: 0.9rem; max-width: 380px; }
+</style>
+</head>
+<body>
+
+<!-- Navigation -->
+<nav class="nav">
+  <a href="/" class="nav-logo">Resu<span>Mind</span></a>
+  <ul class="nav-links">
+    <li><a href="/">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>
+      <span>Home</span>
+    </a></li>
+    <li><a href="/analyze">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path stroke-linecap="round" d="M21 21l-4.35-4.35"/></svg>
+      <span>Analyze</span>
+    </a></li>
+    <li><a href="/dashboard">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      <span>Dashboard</span>
+    </a></li>
+    <li><a href="/history">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12,6 12,12 16,14"/></svg>
+      <span>History</span>
+    </a></li>
+  </ul>
+</nav>
+
+<div class="page">
+<div class="page-inner">
+
+  <div id="noData" class="no-data" style="display:none">
+    <svg class="no-data-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+      <path stroke-linecap="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+    </svg>
+    <h2 class="no-data-title">No analysis yet</h2>
+    <p class="no-data-sub">Analyze a resume first to see your dashboard with extracted skills, experience, and more.</p>
+    <a href="/analyze" class="btn btn-primary">Analyze a Resume</a>
+  </div>
+
+  <div id="dashContent">
+    <!-- Header -->
+    <div class="dash-header animate-up">
+      <div>
+        <span class="section-label">Latest Analysis</span>
+        <h1 class="dash-title">Candidate <em>Dashboard</em></h1>
+      </div>
+      <div style="display:flex;gap:0.5rem">
+        <a href="/analyze" class="btn btn-primary" style="font-size:0.875rem">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" d="M12 5v14m-7-7h14"/></svg>
+          New Analysis
+        </a>
+        <a href="/history" class="btn btn-secondary" style="font-size:0.875rem">View History</a>
+      </div>
+    </div>
+
+    <!-- Stats Row -->
+    <div class="stats-row animate-up" data-delay="1" id="statsRow"></div>
+
+    <!-- Main Dashboard Grid -->
+    <div class="dash-grid">
+
+      <!-- Profile -->
+      <div class="card profile-card animate-up" data-delay="2" id="profileCard"></div>
+
+      <!-- Skills Summary -->
+      <div class="card animate-up" data-delay="2" id="skillsCard">
+        <span class="section-label">Top Skills</span>
+        <div class="skills-bars" style="margin-top:0.75rem" id="skillsBars"></div>
+      </div>
+
+      <!-- Experience Timeline -->
+      <div class="card animate-up" data-delay="3" id="expCard">
+        <span class="section-label">Work Experience</span>
+        <div class="timeline" style="margin-top:0.9rem" id="expTimeline"></div>
+      </div>
+
+      <!-- Education + Projects -->
+      <div class="card animate-up" data-delay="3" id="eduCard">
+        <span class="section-label">Education</span>
+        <div class="timeline" style="margin-top:0.9rem" id="eduTimeline"></div>
+        <div class="divider" style="margin:1.25rem 0"></div>
+        <span class="section-label">Projects</span>
+        <div class="timeline" style="margin-top:0.9rem" id="projTimeline"></div>
+      </div>
+
+      <!-- All Skills Cloud -->
+      <div class="card dash-col-full animate-up" data-delay="4" id="allSkillsCard">
+        <span class="section-label">All Detected Skills</span>
+        <div class="skills-cloud-wrap" style="margin-top:0.75rem" id="allSkills"></div>
+      </div>
+
+      <!-- Sections -->
+      <div class="card dash-col-full animate-up" data-delay="5" id="sectionsCard">
+        <span class="section-label">Sections Detected in Resume</span>
+        <div class="sections-grid" id="sectionsGrid"></div>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+</div>
+
+<script src="/static/js/app.js"></script>
+<script>
+const ALL_SECTIONS = ['HEADER','SKILLS','EXPERIENCE','EDUCATION','PROJECTS','INTERNSHIPS','LANGUAGES','CERTIFICATIONS','SUMMARY'];
+
+function initDashboard() {
+  const history = window.historyStore.getAll();
+  if (!history.length) {
+    document.getElementById('noData').style.display = 'flex';
+    document.getElementById('dashContent').style.display = 'none';
+    return;
+  }
+
+  const latest = history[0];
+  const r = latest.result || {};
+  const s = r.summary || {};
+  const ss = r.structured_sections || {};
+  const entities = r.entities || {};
+  const pInfo = r.person_information || {};
+
+  // Stats
+  const skills = (entities.SKILL || []).map(e => e.value);
+  document.getElementById('statsRow').innerHTML = [
+    { cls: 'teal', value: skills.length || s.top_skills?.length || 0, label: 'Skills' },
+    { cls: 'gold', value: s.projects_count ?? '—', label: 'Projects' },
+    { cls: 'blue', value: s.years_experience ?? '—', label: 'Yrs Exp.' },
+    { cls: 'rose', value: s.experience_count ?? '—', label: 'Roles' },
+    { cls: 'teal', value: s.internships_count ?? '—', label: 'Internships' },
+  ].map(st => `
+    <div class="stat-box-accent ${st.cls}">
+      <div class="stat-number">${st.value}</div>
+      <div class="stat-label">${st.label}</div>
+    </div>
+  `).join('');
+
+  // Profile
+  const name = pInfo.person_name || s.person_name || '—';
+  const initials = name.split(' ').map(w => w[0]).slice(0,2).join('').toUpperCase() || '?';
+  document.getElementById('profileCard').innerHTML = `
+    <div class="profile-avatar">${initials}</div>
+    <div class="profile-info">
+      <div class="profile-name">${name}</div>
+      <div class="profile-role">${pInfo.current_role || s.current_role || 'Not specified'} ${pInfo.current_company ? '· ' + pInfo.current_company : ''}</div>
+      <div class="profile-meta">
+        ${pInfo.email ? `<span class="tag tag-muted">${pInfo.email}</span>` : ''}
+        ${pInfo.location ? `<span class="tag tag-teal">${pInfo.location}</span>` : ''}
+        ${pInfo.linkedin ? `<span class="tag tag-blue">LinkedIn</span>` : ''}
+        ${pInfo.github ? `<span class="tag tag-muted">GitHub</span>` : ''}
+      </div>
+    </div>
+  `;
+
+  // Skills Bars (top 8)
+  const topSkills = skills.slice(0, 8);
+  if (topSkills.length) {
+    document.getElementById('skillsBars').innerHTML = topSkills.map((sk, i) => {
+      const pct = Math.max(55, 100 - i * 8);
+      return `<div class="skill-bar-row">
+        <span class="skill-bar-label" title="${sk}">${sk}</span>
+        <div class="skill-bar-track"><div class="skill-bar-fill" data-w="${pct}"></div></div>
+        <span class="skill-bar-val">${pct}%</span>
+      </div>`;
+    }).join('');
+    // Animate after paint
+    requestAnimationFrame(() => {
+      document.querySelectorAll('.skill-bar-fill').forEach(el => {
+        el.style.width = el.dataset.w + '%';
+      });
+    });
+  } else {
+    document.getElementById('skillsCard').innerHTML = '<span class="section-label">Top Skills</span><div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.75rem">No skills found</div>';
+  }
+
+  // Experience Timeline
+  const exp = ss.work_experience || [];
+  document.getElementById('expTimeline').innerHTML = exp.length
+    ? exp.slice(0,5).map(e => timelineItem(e.title || e.company || 'Role', [e.company, e.duration].filter(Boolean).join(' · '))).join('')
+    : '<p style="color:var(--text-muted);font-size:0.85rem">No experience found</p>';
+
+  // Education
+  const edu = ss.education || [];
+  document.getElementById('eduTimeline').innerHTML = edu.length
+    ? edu.slice(0,3).map(e => timelineItem(e.degree || e.institution || 'Degree', e.institution || '')).join('')
+    : '<p style="color:var(--text-muted);font-size:0.85rem">No education found</p>';
+
+  // Projects
+  const proj = ss.projects || [];
+  document.getElementById('projTimeline').innerHTML = proj.length
+    ? proj.slice(0,4).map(p => timelineItem(p.title || 'Project', p.technologies || '')).join('')
+    : '<p style="color:var(--text-muted);font-size:0.85rem">No projects found</p>';
+
+  // All Skills Cloud
+  document.getElementById('allSkills').innerHTML = skills.length
+    ? skills.map(sk => `<span class="skill-pill">${sk}</span>`).join('')
+    : '<p style="color:var(--text-muted);font-size:0.85rem">No skills found</p>';
+
+  // Sections
+  const detected = r.sections_detected || [];
+  document.getElementById('sectionsGrid').innerHTML = ALL_SECTIONS.map(sec => `
+    <div class="section-chip ${detected.includes(sec) ? 'detected' : ''}">${sec}</div>
+  `).join('');
+}
+
+function timelineItem(title, sub) {
+  return `<div class="timeline-item">
+    <div class="timeline-left"><div class="timeline-dot"></div><div class="timeline-line"></div></div>
+    <div class="timeline-content">
+      <div class="timeline-title">${title}</div>
+      ${sub ? `<div class="timeline-sub">${sub}</div>` : ''}
+    </div>
+  </div>`;
+}
+
+initDashboard();
+</script>
+</body>
+</html>

@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>History — ResuMind</title>
+<link rel="stylesheet" href="/static/css/styles.css"/>
+<style>
+.page-inner {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 3rem clamp(1rem,4vw,2.5rem) 5rem;
+}
+
+.page-header {
+  display: flex; align-items: flex-end; justify-content: space-between;
+  flex-wrap: wrap; gap: 1rem;
+  margin-bottom: 2.5rem;
+}
+.page-title {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 5vw, 3rem);
+  font-weight: 300;
+  line-height: 1.1;
+}
+.page-title em { font-style: italic; color: var(--accent-teal); }
+
+/* ---- Search Bar ---- */
+.search-bar {
+  position: relative;
+  margin-bottom: 1.5rem;
+}
+.search-bar input {
+  width: 100%;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 0.75rem 1rem 0.75rem 2.75rem;
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  outline: none;
+  transition: border-color var(--transition), box-shadow var(--transition);
+}
+.search-bar input:focus {
+  border-color: rgba(0,212,170,0.4);
+  box-shadow: 0 0 0 3px rgba(0,212,170,0.08);
+}
+.search-bar input::placeholder { color: var(--text-muted); }
+.search-icon {
+  position: absolute; left: 0.9rem; top: 50%; transform: translateY(-50%);
+  color: var(--text-muted); pointer-events: none;
+  width: 16px; height: 16px;
+}
+
+/* ---- History List ---- */
+.history-list { display: flex; flex-direction: column; gap: 0.75rem; }
+
+.history-card {
+  display: flex; align-items: center; gap: 1.25rem;
+  padding: 1.25rem 1.5rem;
+  cursor: pointer;
+  transition: all var(--transition);
+  position: relative;
+  overflow: hidden;
+}
+.history-card::before {
+  content: '';
+  position: absolute; left: 0; top: 0; bottom: 0;
+  width: 3px;
+  background: var(--grad-teal);
+  transform: scaleY(0);
+  transform-origin: bottom;
+  transition: transform 0.25s ease;
+}
+.history-card:hover { border-color: rgba(0,212,170,0.2); }
+.history-card:hover::before { transform: scaleY(1); }
+
+.hc-icon {
+  width: 42px; height: 42px; border-radius: var(--radius-sm);
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(0,212,170,0.1);
+  border: 1px solid rgba(0,212,170,0.2);
+  color: var(--accent-teal);
+  flex-shrink: 0;
+}
+.hc-icon svg { width: 18px; height: 18px; }
+
+.hc-body { flex: 1; min-width: 0; }
+.hc-filename {
+  font-weight: 500; font-size: 0.9rem;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  margin-bottom: 0.3rem;
+}
+.hc-meta {
+  display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;
+  font-size: 0.78rem; color: var(--text-secondary);
+  font-family: var(--font-mono);
+}
+.hc-sep { color: var(--text-muted); }
+
+.hc-right {
+  display: flex; align-items: center; gap: 0.75rem;
+  flex-shrink: 0;
+}
+.hc-skills-count {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.hc-delete {
+  background: none; border: none; cursor: pointer;
+  color: var(--text-muted); padding: 0.3rem;
+  border-radius: var(--radius-sm);
+  transition: all var(--transition);
+  opacity: 0;
+  display: flex;
+}
+.history-card:hover .hc-delete { opacity: 1; }
+.hc-delete:hover { color: var(--accent-rose); background: rgba(255,107,138,0.1); }
+.hc-delete svg { width: 15px; height: 15px; }
+
+/* ---- Detail Drawer ---- */
+.detail-drawer {
+  display: none;
+  margin-top: -0.25rem;
+  margin-bottom: 0.75rem;
+  padding: 1.5rem;
+  background: var(--bg-surface);
+  border: 1px solid rgba(0,212,170,0.15);
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+  animation: fadeUp 0.25s ease both;
+}
+.detail-drawer.open { display: block; }
+
+.detail-tabs {
+  display: flex; gap: 0.2rem;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 1.25rem;
+  overflow-x: auto; scrollbar-width: none;
+}
+.detail-tabs::-webkit-scrollbar { display: none; }
+.dt-btn {
+  padding: 0.5rem 0.9rem;
+  background: none; border: none;
+  color: var(--text-secondary);
+  font-family: var(--font-body);
+  font-size: 0.82rem; font-weight: 500;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  transition: all var(--transition);
+  white-space: nowrap;
+}
+.dt-btn.active { color: var(--accent-teal); border-bottom-color: var(--accent-teal); }
+
+/* Skills cloud inside drawer */
+.mini-skills { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.mini-pill {
+  padding: 0.2rem 0.55rem;
+  border-radius: 99px;
+  font-size: 0.73rem;
+  font-family: var(--font-mono);
+  background: rgba(0,212,170,0.07);
+  border: 1px solid rgba(0,212,170,0.18);
+  color: var(--accent-teal);
+}
+
+.info-pair { display: flex; flex-direction: column; gap: 0.15rem; margin-bottom: 0.6rem; }
+.ip-label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); font-family: var(--font-mono); }
+.ip-val { font-size: 0.875rem; font-weight: 500; word-break: break-all; }
+
+.mini-json {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 1rem;
+  overflow-x: auto;
+  max-height: 300px;
+  overflow-y: auto;
+  white-space: pre;
+  line-height: 1.6;
+}
+
+/* ---- Empty State ---- */
+.hist-empty {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 5rem 2rem; gap: 1rem; text-align: center;
+}
+.hist-empty-icon { width: 60px; height: 60px; color: var(--text-muted); }
+.hist-empty-title { font-family: var(--font-display); font-size: 1.75rem; font-weight: 300; }
+.hist-empty-sub { color: var(--text-secondary); font-size: 0.9rem; max-width: 340px; }
+
+/* Pagination */
+.pagination {
+  display: flex; justify-content: center; gap: 0.4rem;
+  margin-top: 2rem;
+}
+.page-btn {
+  width: 36px; height: 36px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  cursor: pointer;
+  font-family: var(--font-mono);
+  transition: all var(--transition);
+}
+.page-btn:hover { color: var(--text-primary); border-color: rgba(255,255,255,0.15); }
+.page-btn.active { background: rgba(0,212,170,0.12); border-color: rgba(0,212,170,0.3); color: var(--accent-teal); }
+.page-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+</style>
+</head>
+<body>
+
+<!-- Navigation -->
+<nav class="nav">
+  <a href="/" class="nav-logo">Resu<span>Mind</span></a>
+  <ul class="nav-links">
+    <li><a href="/">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>
+      <span>Home</span>
+    </a></li>
+    <li><a href="/analyze">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path stroke-linecap="round" d="M21 21l-4.35-4.35"/></svg>
+      <span>Analyze</span>
+    </a></li>
+    <li><a href="/dashboard">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      <span>Dashboard</span>
+    </a></li>
+    <li><a href="/history">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12,6 12,12 16,14"/></svg>
+      <span>History</span>
+    </a></li>
+  </ul>
+</nav>
+
+<div class="page">
+<div class="page-inner">
+
+  <div class="page-header animate-up">
+    <div>
+      <span class="section-label">All Analyses</span>
+      <h1 class="page-title">Analysis <em>History</em></h1>
+    </div>
+    <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
+      <a href="/analyze" class="btn btn-primary" style="font-size:0.875rem">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" d="M12 5v14m-7-7h14"/></svg>
+        New Analysis
+      </a>
+      <button class="btn btn-secondary" id="clearAllBtn" style="font-size:0.875rem">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3,6 5,6 21,6"/><path stroke-linecap="round" d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/></svg>
+        Clear All
+      </button>
+    </div>
+  </div>
+
+  <!-- Search -->
+  <div class="search-bar animate-up" data-delay="1">
+    <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path stroke-linecap="round" d="M21 21l-4.35-4.35"/></svg>
+    <input type="text" id="searchInput" placeholder="Search by filename or candidate name…"/>
+  </div>
+
+  <!-- Count -->
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem" class="animate-up" data-delay="1">
+    <span id="countLabel" style="font-size:0.8rem;color:var(--text-muted);font-family:var(--font-mono)">Loading…</span>
+  </div>
+
+  <!-- List -->
+  <div class="history-list animate-up" data-delay="2" id="historyList"></div>
+
+  <!-- Pagination -->
+  <div class="pagination" id="pagination"></div>
+
+</div>
+</div>
+
+<script src="/static/js/app.js"></script>
+<script>
+const PER_PAGE = 10;
+let currentPage = 1;
+let query = '';
+let openDrawerId = null;
+
+function getFiltered() {
+  const all = window.historyStore.getAll();
+  if (!query) return all;
+  const q = query.toLowerCase();
+  return all.filter(e => {
+    const name = (e.summary?.person_name || '').toLowerCase();
+    const file = (e.filename || '').toLowerCase();
+    return name.includes(q) || file.includes(q);
+  });
+}
+
+function renderList() {
+  const list = document.getElementById('historyList');
+  const pag  = document.getElementById('pagination');
+  const items = getFiltered();
+  const total = items.length;
+  const pages = Math.max(1, Math.ceil(total / PER_PAGE));
+  if (currentPage > pages) currentPage = pages;
+
+  document.getElementById('countLabel').textContent = `${total} record${total !== 1 ? 's' : ''}`;
+
+  if (!total) {
+    list.innerHTML = `
+      <div class="hist-empty">
+        <svg class="hist-empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <circle cx="12" cy="12" r="10"/>
+          <path stroke-linecap="round" d="M8 12h8"/>
+        </svg>
+        <h2 class="hist-empty-title">${query ? 'No results found' : 'No history yet'}</h2>
+        <p class="hist-empty-sub">${query ? 'Try a different search term.' : 'Analyze your first resume to see it appear here.'}</p>
+        ${!query ? `<a href="/analyze" class="btn btn-primary" style="margin-top:0.5rem">Analyze a Resume</a>` : ''}
+      </div>`;
+    pag.innerHTML = '';
+    return;
+  }
+
+  const slice = items.slice((currentPage-1)*PER_PAGE, currentPage*PER_PAGE);
+  list.innerHTML = slice.map(entry => historyCard(entry)).join('');
+
+  // Pagination
+  const btnArr = [];
+  const prev = `<button class="page-btn" onclick="changePage(${currentPage-1})" ${currentPage===1?'disabled':''}>
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15,18 9,12 15,6"/></svg>
+  </button>`;
+  const next = `<button class="page-btn" onclick="changePage(${currentPage+1})" ${currentPage===pages?'disabled':''}>
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9,18 15,12 9,6"/></svg>
+  </button>`;
+  btnArr.push(prev);
+  for (let p = 1; p <= pages; p++) {
+    btnArr.push(`<button class="page-btn ${p===currentPage?'active':''}" onclick="changePage(${p})">${p}</button>`);
+  }
+  btnArr.push(next);
+  pag.innerHTML = pages > 1 ? btnArr.join('') : '';
+
+  // Attach delete handlers
+  document.querySelectorAll('.hc-delete').forEach(btn => {
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      const id = +btn.dataset.id;
+      window.historyStore.remove(id);
+      toast.show('Record deleted', 'info');
+      renderList();
+    });
+  });
+
+  // Attach expand handlers
+  document.querySelectorAll('.history-card').forEach(card => {
+    card.addEventListener('click', () => {
+      const id = +card.dataset.id;
+      const drawer = document.getElementById('drawer-' + id);
+      if (!drawer) return;
+      const isOpen = drawer.classList.contains('open');
+      // Close all
+      document.querySelectorAll('.detail-drawer').forEach(d => d.classList.remove('open'));
+      document.querySelectorAll('.history-card').forEach(c => c.style.borderBottomLeftRadius = '');
+      document.querySelectorAll('.history-card').forEach(c => c.style.borderBottomRightRadius = '');
+      if (!isOpen) {
+        drawer.classList.add('open');
+        card.style.borderBottomLeftRadius = '0';
+        card.style.borderBottomRightRadius = '0';
+        // Activate tabs
+        const tabs = drawer.querySelectorAll('.dt-btn');
+        const panels = drawer.querySelectorAll('.dt-panel');
+        tabs.forEach(t => t.addEventListener('click', () => {
+          tabs.forEach(x => x.classList.remove('active'));
+          panels.forEach(x => x.style.display = 'none');
+          t.classList.add('active');
+          drawer.querySelector('#' + t.dataset.panel).style.display = '';
+        }));
+      }
+    });
+  });
+}
+
+function historyCard(entry) {
+  const s = entry.summary || {};
+  const r = entry.result || {};
+  const entities = r.entities || {};
+  const skills = (entities.SKILL || []).map(e => e.value);
+  const name = s.person_name || '—';
+  const date = window.fmt.date(entry.ts);
+  const time = window.fmt.time(entry.ts);
+
+  return `
+    <div class="card history-card" data-id="${entry.id}">
+      <div class="hc-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+      </div>
+      <div class="hc-body">
+        <div class="hc-filename">${entry.filename || 'Unknown file'}</div>
+        <div class="hc-meta">
+          <span>${name}</span>
+          <span class="hc-sep">·</span>
+          <span>${s.current_role || 'Role unknown'}</span>
+          <span class="hc-sep">·</span>
+          <span>${date} at ${time}</span>
+        </div>
+      </div>
+      <div class="hc-right">
+        <span class="hc-skills-count">${skills.length} skills</span>
+        <span class="tag tag-teal" style="font-size:0.7rem">${s.years_experience ? s.years_experience + ' yrs' : '—'}</span>
+        <button class="hc-delete btn" data-id="${entry.id}" title="Delete">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3,6 5,6 21,6"/><path stroke-linecap="round" d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/></svg>
+        </button>
+      </div>
+    </div>
+    ${renderDrawer(entry, skills)}
+  `;
+}
+
+function renderDrawer(entry, skills) {
+  const s = entry.summary || {};
+  const r = entry.result || {};
+  const pInfo = r.person_information || {};
+  const ss = r.structured_sections || {};
+
+  return `
+  <div class="detail-drawer" id="drawer-${entry.id}">
+    <div class="detail-tabs">
+      <button class="dt-btn active" data-panel="dp-overview-${entry.id}">Overview</button>
+      <button class="dt-btn" data-panel="dp-skills-${entry.id}">Skills (${skills.length})</button>
+      <button class="dt-btn" data-panel="dp-exp-${entry.id}">Experience</button>
+      <button class="dt-btn" data-panel="dp-raw-${entry.id}">JSON</button>
+    </div>
+
+    <div class="dt-panel" id="dp-overview-${entry.id}">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:0.5rem">
+        ${pair('Name', pInfo.person_name || s.person_name || '—')}
+        ${pair('Role', pInfo.current_role || s.current_role || '—')}
+        ${pair('Company', pInfo.current_company || s.current_company || '—')}
+        ${pair('Email', pInfo.email || s.email || '—')}
+        ${pair('Location', pInfo.location || s.location || '—')}
+        ${pair('Education', s.education || '—')}
+        ${pair('Years Exp.', s.years_experience ?? '—')}
+        ${pair('Projects', s.projects_count ?? '—')}
+      </div>
+    </div>
+
+    <div class="dt-panel" id="dp-skills-${entry.id}" style="display:none">
+      <div class="mini-skills">
+        ${skills.length ? skills.map(sk => `<span class="mini-pill">${sk}</span>`).join('') : '<span style="color:var(--text-muted);font-size:0.85rem">No skills found</span>'}
+      </div>
+    </div>
+
+    <div class="dt-panel" id="dp-exp-${entry.id}" style="display:none">
+      ${(ss.work_experience||[]).length
+        ? (ss.work_experience||[]).slice(0,5).map(e => `
+          <div style="padding:0.6rem 0;border-bottom:1px solid var(--border)">
+            <div style="font-weight:600;font-size:0.875rem">${e.title||e.company||'Role'}</div>
+            <div style="font-size:0.8rem;color:var(--text-secondary)">${[e.company,e.duration].filter(Boolean).join(' · ')}</div>
+          </div>`).join('')
+        : '<p style="color:var(--text-muted);font-size:0.85rem">No experience found</p>'
+      }
+    </div>
+
+    <div class="dt-panel" id="dp-raw-${entry.id}" style="display:none">
+      <div class="mini-json">${JSON.stringify(r, null, 2)}</div>
+    </div>
+  </div>`;
+}
+
+function pair(label, value) {
+  return `<div class="info-pair"><span class="ip-label">${label}</span><span class="ip-val">${value}</span></div>`;
+}
+
+function changePage(p) {
+  currentPage = p;
+  renderList();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// Search
+document.getElementById('searchInput').addEventListener('input', e => {
+  query = e.target.value.trim();
+  currentPage = 1;
+  renderList();
+});
+
+// Clear All
+document.getElementById('clearAllBtn').addEventListener('click', () => {
+  if (!confirm('Delete all analysis history? This cannot be undone.')) return;
+  window.historyStore.clear();
+  renderList();
+  toast.show('History cleared', 'info');
+});
+
+renderList();
+</script>
+</body>
+</html>
